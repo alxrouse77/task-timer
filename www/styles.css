@@ -120,7 +120,8 @@ body.is-desktop .topbar:active {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  height: 30px;
+  padding: 0 12px 2px;
   border-radius: 999px;
   background: var(--surface-inset);
   box-shadow:
@@ -128,8 +129,15 @@ body.is-desktop .topbar:active {
     inset -2px -2px 5px var(--shadow-light);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+#status-text {
+  display: inline-block;
+  line-height: 1;
+  transform: translateY(-1.5px);
 }
 
 .status-dot {
@@ -709,9 +717,9 @@ body.is-desktop .topbar:active {
 }
 
 .custom-min-wrap {
-  width: 60px;
+  width: 62px;
   height: 32px;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 12px;
   background: var(--surface-inset);
   box-shadow:
@@ -720,18 +728,21 @@ body.is-desktop .topbar:active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   font-size: 12.5px;
+  line-height: 1;
   color: var(--text-muted);
 }
 
 .custom-min-wrap input {
-  width: 32px;
+  width: 28px;
+  padding: 0;
   border: none;
   background: transparent;
   outline: none;
-  text-align: right;
+  text-align: center;
   font-weight: 600;
+  line-height: 1;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   user-select: text;
