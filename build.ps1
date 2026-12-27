@@ -35,22 +35,26 @@ if (-not ((Test-Path $coreDll) -and (Test-Path $wfDll) -and (Test-Path $loaderDl
   Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+$outExe = Join-Path $root 'Timer.exe'
+$iconFile = Join-Path $root 'src\app.ico'
+$srcFile = Join-Path $root 'src\Program.cs'
+
 Write-Host 'Компиляция Timer.exe...'
 & $csc `
   /nologo `
   /target:winexe `
   /platform:x64 `
   /optimize+ `
-  /out:(Join-Path $root 'Timer.exe') `
-  /win32icon:(Join-Path $root 'src\app.ico') `
+  "/out:$outExe" `
+  "/win32icon:$iconFile" `
   /r:System.dll `
   /r:System.Core.dll `
   /r:System.Drawing.dll `
   /r:System.Windows.Forms.dll `
   /r:System.Web.Extensions.dll `
-  /r:$coreDll `
-  /r:$wfDll `
-  (Join-Path $root 'src\Program.cs')
+  "/r:$coreDll" `
+  "/r:$wfDll" `
+  $srcFile
 
 if ($LASTEXITCODE -ne 0) {
   exit $LASTEXITCODE

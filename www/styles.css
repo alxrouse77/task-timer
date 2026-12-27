@@ -103,8 +103,8 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 16px 20px 8px;
+  gap: 8px;
+  padding: 16px 18px 8px;
   cursor: default;
 }
 
@@ -119,9 +119,9 @@ body.is-desktop .topbar:active {
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 30px;
-  padding: 0 12px 2px;
+  padding: 0 11px 2px;
   border-radius: 999px;
   background: var(--surface-inset);
   box-shadow:
@@ -178,7 +178,7 @@ body.is-desktop .topbar:active {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   cursor: default;
 }
 
@@ -1134,6 +1134,132 @@ body.is-desktop .topbar:active {
   margin: 0;
   font-size: 12px;
   color: var(--text-soft);
+}
+
+/* Мини-режим (компактная полоска 340×74) */
+body.is-mini .topbar,
+body.is-mini .content {
+  display: none;
+}
+
+.mini-bar {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: 10px 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg);
+}
+
+body.is-desktop .mini-bar {
+  cursor: grab;
+}
+
+body.is-desktop .mini-bar:active {
+  cursor: grabbing;
+}
+
+.mini-bar__info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.mini-bar__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mini-bar__task {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-bar[data-state="running"] .status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.mini-bar[data-state="paused"] .status-dot {
+  background: var(--amber);
+}
+
+.mini-bar[data-state="done"] .status-dot {
+  background: var(--accent);
+}
+
+.mini-bar__clock {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  cursor: default;
+}
+
+.mini-bar__actions .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-btn--mini-primary {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.icon-btn--mini-primary.is-running {
+  color: var(--accent);
+}
+
+.icon-btn--mini-stop:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  box-shadow:
+    inset 2px 2px 5px var(--shadow-dark),
+    inset -2px -2px 5px var(--shadow-light);
+}
+
+.icon-btn--mini-stop:not(:disabled):hover {
+  color: var(--danger);
+}
+
+.mini-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.mini-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+  transition: width 0.25s linear;
 }
 
 :focus-visible {

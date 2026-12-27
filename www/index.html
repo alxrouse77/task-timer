@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Трекер времени</title>
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <div class="shell" id="app-shell">
@@ -40,6 +40,20 @@
 
         <button
           type="button"
+          id="mini-btn"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Мини-режим"
+          title="Мини-режим (M)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="3"/>
+            <rect x="11" y="11" width="7" height="5" rx="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
           id="pin-btn"
           class="icon-btn"
           aria-pressed="false"
@@ -67,8 +81,8 @@
             type="button"
             id="win-close-btn"
             class="icon-btn icon-btn--win icon-btn--close"
-            aria-label="Закрыть окно"
-            title="Закрыть"
+            aria-label="Свернуть в трей"
+            title="Свернуть в трей"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18"/>
@@ -300,6 +314,7 @@
           <div class="shortcut-row"><kbd>1</kbd> / <kbd>2</kbd><span>Секундомер / Таймер</span></div>
           <div class="shortcut-row"><kbd>T</kbd><span>Светлая / Тёмная тема</span></div>
           <div class="shortcut-row"><kbd>P</kbd><span>Поверх всех окон</span></div>
+          <div class="shortcut-row"><kbd>M</kbd><span>Мини-режим</span></div>
         </div>
 
         <p id="history-empty" class="history-empty" hidden>
@@ -309,6 +324,77 @@
         <ul id="history-list" class="history-list"></ul>
       </section>
     </main>
+
+    <!-- Компактная полоска мини-режима -->
+    <section class="mini-bar" id="mini-bar" data-drag-region aria-label="Компактный режим таймера" hidden>
+      <div class="mini-bar__info" data-drag-region>
+        <div class="mini-bar__meta" data-drag-region>
+          <span class="status-dot" id="mini-status-dot" aria-hidden="true"></span>
+          <span class="mini-bar__task" id="mini-task-name">Без задачи</span>
+        </div>
+        <output class="mini-bar__clock" id="mini-clock" aria-live="off">00:00:00</output>
+      </div>
+
+      <div class="mini-bar__actions">
+        <button
+          type="button"
+          id="mini-start-pause-btn"
+          class="icon-btn icon-btn--mini-primary"
+          aria-label="Старт или пауза"
+          title="Старт / Пауза (Space)"
+        >
+          <svg id="mini-play-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg id="mini-pause-icon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>
+            <rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="mini-stop-btn"
+          class="icon-btn icon-btn--mini-stop"
+          aria-label="Остановить и сохранить сессию"
+          title="Стоп и сохранить (S)"
+          disabled
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="mini-pin-btn"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Поверх всех окон"
+          title="Поверх всех окон (P)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 17v5M9 4h6l1 6 2 2v2H6v-2l2-2 1-6Z"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="mini-expand-btn"
+          class="icon-btn"
+          aria-label="Развернуть в обычный режим"
+          title="Обычный режим (M)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="mini-progress-track" id="mini-progress-track" aria-hidden="true" hidden>
+        <div class="mini-progress-fill" id="mini-progress-fill"></div>
+      </div>
+    </section>
   </div>
 </body>
 </html>

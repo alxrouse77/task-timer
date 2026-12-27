@@ -31,10 +31,23 @@
   const statusPill = document.getElementById('status-pill');
   const statusText = document.getElementById('status-text');
   const themeToggle = document.getElementById('theme-toggle');
+  const miniBtn = document.getElementById('mini-btn');
   const pinBtn = document.getElementById('pin-btn');
   const winControls = document.getElementById('win-controls');
   const winMinBtn = document.getElementById('win-min-btn');
   const winCloseBtn = document.getElementById('win-close-btn');
+
+  const miniBar = document.getElementById('mini-bar');
+  const miniTaskName = document.getElementById('mini-task-name');
+  const miniClock = document.getElementById('mini-clock');
+  const miniStartPauseBtn = document.getElementById('mini-start-pause-btn');
+  const miniPlayIcon = document.getElementById('mini-play-icon');
+  const miniPauseIcon = document.getElementById('mini-pause-icon');
+  const miniStopBtn = document.getElementById('mini-stop-btn');
+  const miniPinBtn = document.getElementById('mini-pin-btn');
+  const miniExpandBtn = document.getElementById('mini-expand-btn');
+  const miniProgressTrack = document.getElementById('mini-progress-track');
+  const miniProgressFill = document.getElementById('mini-progress-fill');
 
   const modeSwitch = document.querySelector('.mode-switch');
   const tabStopwatch = document.getElementById('tab-stopwatch');
@@ -86,6 +99,8 @@
   let renamingTaskId = null;
   let confirmDeleteTaskId = null;
   let isPinned = false;
+  let isMiniMode = false;
+  let lastTrayKey = '';
   let pipWindow = null;
   let audioCtx = null;
   let tickTimer = null;
@@ -117,9 +132,22 @@
         if (typeof msg.topMost === 'boolean') {
           setPinnedUi(msg.topMost);
         }
+        if (typeof msg.miniMode === 'boolean') {
+          setMiniModeUi(msg.miniMode);
+        }
         postNative({ type: 'theme', theme: state.theme });
+        syncTrayStatus();
       } else if (msg.type === 'topMostChanged') {
         setPinnedUi(Boolean(msg.value));
+      } else if (msg.type === 'windowState') {
+        if (typeof msg.topMost === 'boolean') setPinnedUi(msg.topMost);
+        if (typeof msg.miniMode === 'boolean') setMiniModeUi(msg.miniMode);
+      } else if (msg.type === 'command') {
+        if (msg.action === 'startPause') {
+          startOrPause();
+        } else if (msg.action === 'stop' && !stopBtn.disabled) {
+          stopAndSave();
+        }
       }
     });
   }
@@ -544,12 +572,90 @@
     syncPipTheme();
   }
 
-  // «Поверх всех окон»: нативный TopMost в Timer.exe или Document PiP в браузере
+  // «Поверх всех окон» и «Мини-режим»
   function setPinnedUi(pinned) {
     isPinned = pinned;
-    pinBtn.setAttribute('aria-pressed', String(pinned));
-    pinBtn.classList.toggle('is-pinned', pinned);
-    pinBtn.title = pinned ? 'Открепить окно (P)' : 'Поверх всех окон (P)';
+    const title = pinned ? 'Открепить окно (P)' : 'Поверх всех окон (P)';
+    for (const btn of [pinBtn, miniPinBtn]) {
+      btn.setAttribute('aria-pressed', String(pinned));
+      btn.classList.toggle('is-pinned', pinned);
+      btn.title = title;
+    }
+  }
+
+  function setMiniModeUi(mini) {
+    isMiniMode = mini;
+    document.body.classList.toggle('is-mini', mini);
+    miniBar.hidden = !mini;
+    miniBtn.setAttribute('aria-pressed', String(mini));
+    miniBtn.classList.toggle('is-pinned', mini);
+    closeAllMenus();
+  }
+
+  function toggleMiniMode() {
+    if (isWebView2) {
+      postNative({ type: 'toggleMiniMode' });
+      return;
+    }
+    setMiniModeUi(!isMiniMode);
+  }
+
+  function computeTrayBadge(status, mode, remainingMs, elapsedMs) {
+    if (status === 'idle') return '';
+    if (status === 'done') return '0';
+    if (mode === 'timer') {
+      const remSec = Math.max(0, Math.ceil(remainingMs / 1000));
+      if (remSec < 60) return String(remSec);
+      const remMin = Math.ceil(remSec / 60);
+      if (remMin <= 99) return String(remMin);
+      return `${Math.ceil(remMin / 60)}ч`;
+    }
+    const elSec = Math.max(0, Math.floor(elapsedMs / 1000));
+    if (elSec < 60) return String(elSec);
+    const elMin = Math.floor(elSec / 60);
+    if (elMin <= 99) return String(elMin);
+    return `${Math.floor(elMin / 60)}ч`;
+  }
+
+  function syncTrayStatus(now = Date.now()) {
+    if (!isWebView2) return;
+    const run = state.activeRun;
+    const status = run.status;
+    const mode = status === 'idle' ? state.mode : run.mode;
+    const activeTask = state.tasks.find((t) => t.id === (status === 'idle' ? state.activeTaskId : run.taskId));
+    const taskName = activeTask ? activeTask.name : 'Без задачи';
+
+    const target = status === 'running' || status === 'paused'
+      ? run.targetMs
+      : state.timerMinutes * 60 * 1000;
+    const elapsed = status === 'running' || status === 'paused' ? getRunElapsedMs(now) : 0;
+    const remaining = Math.max(0, target - elapsed);
+    const progress = mode === 'timer' && target > 0 ? Math.min(1, elapsed / target) : 0;
+
+    const clockText = mode === 'timer' ? formatTimerClock(remaining) : formatHms(elapsed);
+    let tooltip = `Трекер времени • ${taskName}`;
+    if (status === 'running') {
+      tooltip = `${mode === 'timer' ? 'Таймер' : 'Секундомер'} ${clockText} • ${taskName}`;
+    } else if (status === 'paused') {
+      tooltip = `Пауза ${clockText} • ${taskName}`;
+    } else if (status === 'done') {
+      tooltip = `Таймер завершён • ${taskName}`;
+    }
+
+    const badge = computeTrayBadge(status, mode, remaining, elapsed);
+    const progressStep = mode === 'timer' ? Math.round(progress * 36) : 0;
+    const key = `${status}|${mode}|${badge}|${progressStep}|${tooltip}`;
+    if (key === lastTrayKey) return;
+    lastTrayKey = key;
+
+    postNative({
+      type: 'trayUpdate',
+      status,
+      mode,
+      badge,
+      progress,
+      tooltip,
+    });
   }
 
   async function togglePin() {
@@ -669,14 +775,20 @@
         ? getRunElapsedMs(now)
         : 0;
       const remaining = Math.max(0, target - elapsed);
-      sessionClock.textContent = formatTimerClock(remaining);
+      const clockText = formatTimerClock(remaining);
+      sessionClock.textContent = clockText;
+      miniClock.textContent = clockText;
       const pct = target > 0 ? Math.min(100, (elapsed / target) * 100) : 0;
-      timerProgress.style.width = `${pct.toFixed(1)}%`;
+      const widthStr = `${pct.toFixed(1)}%`;
+      timerProgress.style.width = widthStr;
+      miniProgressFill.style.width = widthStr;
     } else {
       const elapsed = run.mode === 'stopwatch' && (run.status === 'running' || run.status === 'paused')
         ? getRunElapsedMs(now)
         : 0;
-      sessionClock.textContent = formatHms(elapsed);
+      const clockText = formatHms(elapsed);
+      sessionClock.textContent = clockText;
+      miniClock.textContent = clockText;
     }
 
     // Обновляем живое время активной задачи в списке истории
@@ -688,6 +800,7 @@
     }
 
     updatePipClock();
+    syncTrayStatus(now);
   }
 
   function renderDropdownTasks() {
@@ -937,8 +1050,9 @@
     const isRunning = run.status === 'running';
     const isPaused = run.status === 'paused';
 
-    // Статус в шапке
+    // Статус в шапке и мини-режиме
     statusPill.dataset.state = run.status;
+    miniBar.dataset.state = run.status;
     if (isRunning) {
       statusText.textContent = run.mode === 'timer' ? 'Таймер идёт' : 'Идёт учёт времени';
     } else if (isPaused) {
@@ -957,6 +1071,7 @@
     tabTimer.setAttribute('aria-selected', String(state.mode === 'timer'));
 
     timerConfig.hidden = state.mode !== 'timer';
+    miniProgressTrack.hidden = state.mode !== 'timer';
     sessionLabel.textContent = state.mode === 'timer' ? 'ОСТАЛОСЬ' : 'СЕССИЯ';
 
     // Пресеты таймера
@@ -971,7 +1086,9 @@
 
     // Активная задача и период
     const activeTask = state.tasks.find((t) => t.id === state.activeTaskId);
-    activeTaskName.textContent = activeTask ? activeTask.name : 'Без задачи';
+    const taskTitle = activeTask ? activeTask.name : 'Без задачи';
+    activeTaskName.textContent = taskTitle;
+    miniTaskName.textContent = taskTitle;
     taskPickerLabel.textContent = activeTask ? activeTask.name : 'Задачи';
 
     const { label, rangeText } = getPeriodBounds(state.period);
@@ -984,14 +1101,20 @@
     // Кнопки Старт / Пауза / Стоп
     startPauseBtn.classList.toggle('is-running', isRunning);
     startPauseLabel.textContent = isRunning ? 'Пауза' : isPaused ? 'Дальше' : 'Старт';
-    playIcon.hidden = isRunning;
-    pauseIcon.hidden = !isRunning;
+    playIcon.toggleAttribute('hidden', isRunning);
+    pauseIcon.toggleAttribute('hidden', !isRunning);
     stopBtn.disabled = !(isRunning || isPaused);
+
+    miniStartPauseBtn.classList.toggle('is-running', isRunning);
+    miniStartPauseBtn.title = isRunning ? 'Пауза (Space)' : isPaused ? 'Продолжить (Space)' : 'Старт (Space)';
+    miniPlayIcon.toggleAttribute('hidden', isRunning);
+    miniPauseIcon.toggleAttribute('hidden', !isRunning);
+    miniStopBtn.disabled = !(isRunning || isPaused);
 
     // Звук
     soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
-    soundOnIcon.hidden = !state.soundEnabled;
-    soundOffIcon.hidden = state.soundEnabled;
+    soundOnIcon.toggleAttribute('hidden', !state.soundEnabled);
+    soundOffIcon.toggleAttribute('hidden', state.soundEnabled);
 
     renderDropdownTasks();
     renderHistory();
@@ -1007,7 +1130,12 @@
 
   // Обработчики событий
   themeToggle.addEventListener('click', toggleTheme);
+  miniBtn.addEventListener('click', toggleMiniMode);
   pinBtn.addEventListener('click', togglePin);
+  miniPinBtn.addEventListener('click', togglePin);
+  miniExpandBtn.addEventListener('click', toggleMiniMode);
+  miniStartPauseBtn.addEventListener('click', startOrPause);
+  miniStopBtn.addEventListener('click', stopAndSave);
   winMinBtn.addEventListener('click', () => {
     winMinBtn.blur();
     postNative({ type: 'minimize' });
@@ -1153,6 +1281,8 @@
       toggleTheme();
     } else if (event.code === 'KeyP') {
       togglePin();
+    } else if (event.code === 'KeyM') {
+      toggleMiniMode();
     } else if (event.key === 'Escape') {
       closeAllMenus();
     }
