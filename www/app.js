@@ -1008,7 +1008,10 @@
   // Обработчики событий
   themeToggle.addEventListener('click', toggleTheme);
   pinBtn.addEventListener('click', togglePin);
-  winMinBtn.addEventListener('click', () => postNative({ type: 'minimize' }));
+  winMinBtn.addEventListener('click', () => {
+    winMinBtn.blur();
+    postNative({ type: 'minimize' });
+  });
   winCloseBtn.addEventListener('click', () => {
     saveState();
     postNative({ type: 'close' });
