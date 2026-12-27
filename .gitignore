@@ -1,0 +1,19 @@
+# Личные данные и настройки окна
+data.json
+data.json.tmp
+window.json
+
+# Профиль и кэш WebView2
+.webview2/
+
+# Скомпилированные бинарники и зависимости WebView2
+*.exe
+*.dll
+runtimes/
+
+# Портативные архивы и временные файлы
+*.zip
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
